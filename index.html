@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLACE Energy — Customer Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sun:#E8920E;--sunl:#FFF4DC;--sund:#6B3D00;
+  --leaf:#1E7547;--leafl:#DFF2E9;--leafd:#0A3520;
+  --sky:#1756A0;--skyl:#E3EEFA;--skyd:#072348;
+  --ink:#18181B;--ink2:#52525B;--ink3:#A1A1AA;
+  --bg:#F4F2EE;--panel:#FFFFFF;
+  --border:#E4E2DD;--border2:#C8C5BC;
+  --r:10px;
+}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink)}
+.app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:52px 1fr;height:100vh}
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:var(--panel);z-index:10}
+.logo{font-family:'DM Serif Display',serif;font-size:18px;letter-spacing:-.2px}
+.logo em{color:var(--sun);font-style:normal}
+.top-meta{display:flex;align-items:center;gap:14px}
+.slide-counter{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.progress-pill{display:flex;gap:3px;align-items:center}
+.pp-dot{width:6px;height:6px;border-radius:50%;background:var(--border);transition:all .25s}
+.pp-dot.done{background:var(--leaf)}
+.pp-dot.active{background:var(--sun);width:18px;border-radius:3px}
+.sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:10px 0}
+.nav-section{padding:6px 14px 3px;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3)}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{background:#F8F7F4}
+.nav-item.active{background:var(--sunl);border-left-color:var(--sun)}
+.nav-item.done .nav-num{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.nav-num{width:21px;height:21px;border-radius:50%;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0;color:var(--ink2);transition:all .2s}
+.nav-item.active .nav-num{background:var(--sun);border-color:var(--sun);color:#fff}
+.nav-label{font-size:12px;color:var(--ink2);line-height:1.3}
+.nav-item.active .nav-label{color:var(--ink);font-weight:500}
+.nav-sublabel{font-size:10px;color:var(--ink3);display:block;margin-top:1px}
+.content{overflow:hidden;position:relative;background:var(--bg)}
+.slide{position:absolute;inset:0;display:none;overflow:hidden;animation:sIn .3s ease}
+.slide.active{display:grid}
+@keyframes sIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:rgba(244,242,238,.95);backdrop-filter:blur(8px);border-top:1px solid var(--border);z-index:5}
+.btn-nav{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:1px solid var(--border2);background:var(--panel);color:var(--ink)}
+.btn-nav:hover{background:#F0EEE8}
+.btn-nav.primary{background:var(--sun);border-color:var(--sun);color:#fff}
+.btn-nav.primary:hover{background:#D4820B}
+.btn-nav.green{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.btn-nav.green:hover{background:#196039}
+.btn-nav:active{transform:scale(.97)}
+.nav-hint{font-size:12px;color:var(--ink3)}
+.slide-inner{padding:28px 36px 76px;overflow-y:auto;height:100%}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two-col-60{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+.col{display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.slide-title{font-family:'DM Serif Display',serif;font-size:24px;line-height:1.2;color:var(--ink);margin-bottom:5px}
+.slide-sub{font-size:13px;color:var(--ink2);line-height:1.65}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
+.card-title{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:10px}
+.alert{display:flex;gap:9px;padding:11px 13px;border-radius:8px;font-size:12px;line-height:1.55;align-items:flex-start}
+.alert i{flex-shrink:0;font-size:14px;margin-top:1px}
+.alert.info{background:var(--skyl);color:var(--skyd)}
+.alert.success{background:var(--leafl);color:var(--leafd)}
+.alert.warn{background:var(--sunl);color:var(--sund)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;line-height:1}
+.tag-sun{background:var(--sunl);color:var(--sund)}
+.tag-leaf{background:var(--leafl);color:var(--leafd)}
+.tag-sky{background:var(--skyl);color:var(--skyd)}
+.tag-gray{background:#F0EEE8;color:var(--ink2)}
+.field{margin-bottom:9px}
+.field label{display:block;font-size:11px;font-weight:500;color:var(--ink2);margin-bottom:3px}
+.field input{width:100%;height:34px;border:1px solid var(--border2);border-radius:6px;padding:0 9px;font-family:inherit;font-size:13px;background:var(--panel);color:var(--ink)}
+.field input:focus{outline:none;border-color:var(--sun)}
+.field input[readonly]{background:var(--bg);color:var(--ink2)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.consent-row{display:flex;gap:7px;align-items:flex-start;font-size:11px;color:var(--ink2);line-height:1.5}
+.consent-row input{margin-top:2px;accent-color:var(--sun)}
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:18px 14px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:10px}
+.upload-zone.has-file{border:1.5px solid var(--sun);background:var(--sunl);border-style:solid}
+.uz-icon{font-size:20px;color:var(--ink3);display:block;margin-bottom:5px}
+.upload-zone.has-file .uz-icon{color:var(--sun)}
+.uz-label{font-size:13px;font-weight:500;color:var(--ink2)}
+.upload-zone.has-file .uz-label{color:var(--sund)}
+.uz-sub{font-size:11px;color:var(--ink3);margin-top:2px}
+.upload-zone.has-file .uz-sub{color:var(--sun)}
+.al-list{display:flex;flex-direction:column;gap:7px}
+.al-item{display:flex;align-items:center;gap:11px;padding:9px 13px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:13px}
+.al-dot{width:19px;height:19px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
+.al-dot.done{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.al-dot.spin{border-color:var(--border);border-top-color:var(--sun);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.al-text{flex:1;color:var(--ink)}
+.al-val{font-size:11px;font-weight:600;color:var(--leaf);white-space:nowrap}
+.quote-hero{background:var(--sunl);border:1px solid #F2C16A;border-radius:var(--r);padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+.qh-price{font-family:'DM Serif Display',serif;font-size:42px;color:var(--sund);line-height:1}
+.qh-label{font-size:11px;color:var(--sund);opacity:.7;margin-top:3px}
+.quote-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.qs-item{background:var(--bg);border-radius:8px;padding:9px 11px;text-align:center}
+.qs-val{font-size:15px;font-weight:600;display:block}
+.qs-label{font-size:10px;color:var(--ink2);margin-top:2px}
+.breakdown-table{width:100%;font-size:12px;border-collapse:collapse}
+.breakdown-table td{padding:4px 0;color:var(--ink2)}
+.breakdown-table td:last-child{text-align:right;font-weight:500;color:var(--ink)}
+.breakdown-table tr.tot td{border-top:1px solid var(--border);padding-top:7px;font-size:13px;font-weight:600;color:var(--ink)}
+.ssteps{display:flex;flex-direction:column}
+.ss{display:flex;gap:10px;padding:8px 0}
+.ss-left{display:flex;flex-direction:column;align-items:center}
+.ss-circle{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.ss-circle.done{background:var(--leaf);color:#fff}
+.ss-circle.active{background:var(--sun);color:#fff}
+.ss-circle.pend{background:var(--bg);color:var(--ink3);border:1px solid var(--border)}
+.ss-line{width:2px;flex:1;background:var(--border);min-height:6px;margin:3px 0}
+.ss-line.done{background:var(--leaf)}
+.ss-content{padding-top:2px;flex:1}
+.ss-title{font-size:12px;font-weight:500}
+.ss-sub{font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.ss-date{font-size:10px;color:var(--ink3);margin-top:2px}
+.card-input{display:flex;align-items:center;gap:8px;border:1px solid var(--border2);border-radius:6px;padding:0 9px;height:36px;background:var(--panel);margin-bottom:7px}
+.card-input i{color:var(--ink2);font-size:14px}
+.card-input input{flex:1;border:none;background:transparent;font-family:inherit;font-size:13px;color:var(--ink);outline:none}
+.date-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.date-opt{padding:9px 6px;border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;color:var(--ink2);transition:all .15s;font-size:12px}
+.date-opt:hover{border-color:var(--sun);color:var(--sund)}
+.date-opt.selected{background:var(--sun);border-color:var(--sun);color:#fff}
+.cl-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;user-select:none}
+.cl-item:last-child{border:none}
+.cl-check{width:19px;height:19px;border-radius:4px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:10px}
+.cl-check.checked{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.met-item{background:var(--bg);border-radius:8px;padding:12px 14px;text-align:center}
+.met-val{font-size:20px;font-weight:600;display:block;font-family:'DM Serif Display',serif}
+.met-label{font-size:10px;color:var(--ink2);margin-top:2px}
+.hero-bg{background:var(--ink);color:#fff;display:flex;align-items:center;padding:48px 52px;gap:52px;height:100%}
+.hero-left{flex:1}
+.hero-right{width:320px;flex-shrink:0}
+.hero-tag{display:inline-flex;align-items:center;gap:5px;background:rgba(232,146,14,.18);color:#F5B94A;font-size:10px;font-weight:500;padding:4px 11px;border-radius:20px;margin-bottom:18px}
+.hero-title{font-family:'DM Serif Display',serif;font-size:48px;line-height:1.1;margin-bottom:14px;color:#fff}
+.hero-title em{color:var(--sun);font-style:italic}
+.hero-sub{font-size:14px;color:#A1A1AA;line-height:1.7;margin-bottom:24px}
+.hero-feats{display:flex;flex-direction:column;gap:11px}
+.hero-feat{display:flex;align-items:center;gap:11px;font-size:13px;color:#D4D4D8}
+.hero-feat-icon{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.hero-price-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:26px}
+.hero-price{font-family:'DM Serif Display',serif;font-size:46px;color:#fff;line-height:1;margin-bottom:6px}
+.hero-price-sub{font-size:11px;color:#71717A}
+.hero-divider{border:none;border-top:1px solid rgba(255,255,255,.08);margin:14px 0}
+.hero-detail{font-size:12px;color:#A1A1AA;line-height:1.65}
+.live-hero{background:var(--leafd);color:#fff;border-radius:var(--r);padding:22px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.live-val{font-family:'DM Serif Display',serif;font-size:34px;color:#fff;line-height:1}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">PLACE <em>Energy</em></div>
+  <div class="top-meta">
+    <div class="progress-pill" id="progressPill"></div>
+    <span class="slide-counter" id="slideCounter">1 / 10</span>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="nav-section">Customer Flow</div>
+  <div class="nav-item active" id="nav1" onclick="go(1)">
+    <div class="nav-num">1</div>
+    <div class="nav-label">Landing Page<span class="nav-sublabel">Value prop &amp; CTA</span></div>
+  </div>
+  <div class="nav-item" id="nav2" onclick="go(2)">
+    <div class="nav-num">2</div>
+    <div class="nav-label">Account Creation<span class="nav-sublabel">Register &amp; consent</span></div>
+  </div>
+  <div class="nav-item" id="nav3" onclick="go(3)">
+    <div class="nav-num">3</div>
+    <div class="nav-label">Document Upload<span class="nav-sublabel">Utility bill &amp; ownership</span></div>
+  </div>
+  <div class="nav-item" id="nav4" onclick="go(4)">
+    <div class="nav-num">4</div>
+    <div class="nav-label">Auto Analysis<span class="nav-sublabel">AI parsing &amp; sizing</span></div>
+  </div>
+  <div class="nav-item" id="nav5" onclick="go(5)">
+    <div class="nav-num">5</div>
+    <div class="nav-label">Quote Review<span class="nav-sublabel">Pricing breakdown</span></div>
+  </div>
+  <div class="nav-item" id="nav6" onclick="go(6)">
+    <div class="nav-num">6</div>
+    <div class="nav-label">Payment &amp; Contract<span class="nav-sublabel">Deposit &amp; e-sign</span></div>
+  </div>
+  <div class="nav-item" id="nav7" onclick="go(7)">
+    <div class="nav-num">7</div>
+    <div class="nav-label">Project Dashboard<span class="nav-sublabel">Status tracker</span></div>
+  </div>
+  <div class="nav-item" id="nav8" onclick="go(8)">
+    <div class="nav-num">8</div>
+    <div class="nav-label">Install Schedule<span class="nav-sublabel">Date selection</span></div>
+  </div>
+  <div class="nav-item" id="nav9" onclick="go(9)">
+    <div class="nav-num">9</div>
+    <div class="nav-label">Installer View<span class="nav-sublabel">Checklist &amp; complete</span></div>
+  </div>
+  <div class="nav-section" style="margin-top:4px">Outcome</div>
+  <div class="nav-item" id="nav10" onclick="go(10)">
+    <div class="nav-num">✓</div>
+    <div class="nav-label">Billing Activated<span class="nav-sublabel">System live</span></div>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+<!-- S1 LANDING -->
+<div class="slide active" id="s1" style="background:var(--ink)">
+  <div class="hero-bg">
+    <div class="hero-left">
+      <div class="hero-tag"><i class="ti ti-sun"></i> Residential Energy Platform</div>
+      <h1 class="hero-title">Your home.<br>Your energy.<br><em>Fixed.</em></h1>
+      <p class="hero-sub">PLACE Energy owns, installs, and maintains your solar + battery system. One fixed monthly rate. No surprises. No utility drama.</p>
+      <div class="hero-feats">
+        <div class="hero-feat"><div class="hero-feat-icon">☀️</div><span>Solar + battery fully installed — we own the hardware</span></div>
+        <div class="hero-feat"><div class="hero-feat-icon">📊</div><span>Fixed monthly cost — no rate increases, ever</span></div>
+        <div class="hero-feat"><div class="hero-feat-icon">🔧</div><span>We maintain everything — zero hassle for you</span></div>
+        <div class="hero-feat"><div class="hero-feat-icon">⚡</div><span>Billing starts only after your install is verified</span></div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-price-card">
+        <div style="font-size:11px;color:#A1A1AA;margin-bottom:5px">One-time down payment</div>
+        <div class="hero-price">$900</div>
+        <div class="hero-price-sub">Fixed at approval · paid via Stripe</div>
+        <hr class="hero-divider">
+        <div class="hero-detail">
+          <strong style="color:#E4E4E7">Then a fixed monthly rate</strong> — calculated from your utility bill and home size. No surprises. No escalating clauses.<br><br>
+          Monthly billing activates <strong style="color:#E4E4E7">only after your installer marks the job complete</strong> and admin verifies.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav" style="background:rgba(24,24,27,.9);border-top-color:#3F3F46">
+    <span class="nav-hint" style="color:#71717A">PLACE Energy — Customer Flow Prototype</span>
+    <button class="btn-nav primary" onclick="go(2)">Get My Energy Quote <i class="ti ti-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- S2 ACCOUNT -->
+<div class="slide" id="s2">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Step 1 of 8</div>
+          <h2 class="slide-title">Create your account</h2>
+          <p class="slide-sub">We'll use this to send your quote, permit updates, and scheduling notifications.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">Personal info</div>
+          <div class="field-row">
+            <div class="field"><label>First name</label><input type="text" value="Jordan"></div>
+            <div class="field"><label>Last name</label><input type="text" value="Mitchell"></div>
+          </div>
+          <div class="field"><label>Email address</label><input type="email" value="jordan.mitchell@email.com"></div>
+          <div class="field"><label>Phone number</label><input type="tel" value="(602) 555-0183"></div>
+          <div class="field"><label>Home address</label><input type="text" value="4821 W Cactus Rd, Phoenix, AZ 85031"></div>
+          <div class="field"><label>Password</label><input type="password" value="superSecure1!"></div>
+          <div class="consent-row" style="margin-top:5px"><input type="checkbox" checked><span>I consent to PLACE Energy accessing my property and utility data for system analysis and quote generation.</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" style="background:var(--bg);border-style:dashed">
+          <div class="card-title">After you sign up</div>
+          <div class="ssteps">
+            <div class="ss"><div class="ss-left"><div class="ss-circle active" style="font-size:10px">1</div><div class="ss-line"></div></div><div class="ss-content"><div class="ss-title">Upload documents</div><div class="ss-sub">Utility bill PDF + proof of ownership</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle pend" style="font-size:10px">2</div><div class="ss-line"></div></div><div class="ss-content"><div class="ss-title">We analyze your home</div><div class="ss-sub">AI reads your bill, sizes your system</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle pend" style="font-size:10px">3</div><div class="ss-line"></div></div><div class="ss-content"><div class="ss-title">Review your quote</div><div class="ss-sub">See exact system size and monthly price</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle pend" style="font-size:10px">4</div></div><div class="ss-content"><div class="ss-title">Approve &amp; get on the schedule</div><div class="ss-sub">We handle permits, BOM, and install</div></div></div>
+          </div>
+        </div>
+        <div class="alert info"><i class="ti ti-shield-lock"></i><span>Your data is encrypted. We use Clerk for auth and Cloudflare R2 for secure document storage.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(1)"><i class="ti ti-arrow-left"></i> Back</button>
+    <button class="btn-nav primary" onclick="go(3)">Create Account <i class="ti ti-arrow-right"></i></button>
+  </div>
+</div>
+
+<!-- S3 UPLOAD -->
+<div class="slide" id="s3">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Step 2 of 8</div>
+          <h2 class="slide-title">Upload your documents</h2>
+          <p class="slide-sub">Your utility bill lets us size the system. Proof of ownership confirms eligibility.</p>
+        </div>
+        <div class="upload-zone has-file">
+          <i class="ti ti-file-check uz-icon"></i>
+          <div class="uz-label">APS_Bill_March2025.pdf</div>
+          <div class="uz-sub">Utility bill — uploaded ✓</div>
+        </div>
+        <div class="upload-zone has-file">
+          <i class="ti ti-home-check uz-icon"></i>
+          <div class="uz-label">Deed_4821WCactus.pdf</div>
+          <div class="uz-sub">Proof of home ownership — uploaded ✓</div>
+        </div>
+        <div class="alert warn"><i class="ti ti-clock"></i><span>HOA info, roof photos, and panel photos can be added after quote approval.</span></div>
+      </div>
+      <div class="col">
+        <div class="card" style="background:var(--bg);border-style:dashed">
+          <div class="card-title">Optional documents (post-approval)</div>
+          <div class="cl-item" style="cursor:default"><div class="cl-check" style="opacity:.4"><i class="ti ti-camera" style="font-size:10px;color:var(--ink3)"></i></div><span style="color:var(--ink2)">Photos of electrical panel</span></div>
+          <div class="cl-item" style="cursor:default"><div class="cl-check" style="opacity:.4"><i class="ti ti-camera" style="font-size:10px;color:var(--ink3)"></i></div><span style="color:var(--ink2)">Photos of roof &amp; attic access</span></div>
+          <div class="cl-item" style="cursor:default"><div class="cl-check" style="opacity:.4"><i class="ti ti-file" style="font-size:10px;color:var(--ink3)"></i></div><span style="color:var(--ink2)">HOA approval documents</span></div>
+          <div class="cl-item" style="cursor:default;border:none"><div class="cl-check" style="opacity:.4"><i class="ti ti-file" style="font-size:10px;color:var(--ink3)"></i></div><span style="color:var(--ink2)">Existing solar system details</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Accepted formats</div>
+          <div style="font-size:12px;color:var(--ink2);line-height:1.9">
+            <div><span class="tag tag-gray" style="margin-right:6px">PDF</span>Utility bills, ownership docs</div>
+            <div style="margin-top:5px"><span class="tag tag-gray" style="margin-right:6px">JPG PNG</span>Photos of roof, panel, attic</div>
+            <div style="margin-top:5px"><span class="tag tag-gray" style="margin-right:6px">Max 20MB</span>Per file</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(2)"><i class="ti ti-arrow-left"></i> Back</button>
+    <button class="btn-nav primary" onclick="runAnalysis()">Analyze My Home <i class="ti ti-sparkles"></i></button>
+  </div>
+</div>
+
+<!-- S4 ANALYSIS -->
+<div class="slide" id="s4">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Automated analysis</div>
+          <h2 class="slide-title">Building your quote…</h2>
+          <p class="slide-sub">Our AI is parsing your utility bill, pulling property data, and sizing your system. About 30 seconds.</p>
+        </div>
+        <div class="al-list" id="alList">
+          <div class="al-item"><div class="al-dot" id="d0"></div><div class="al-text">Reading utility bill PDF</div><div class="al-val" id="v0"></div></div>
+          <div class="al-item"><div class="al-dot" id="d1"></div><div class="al-text">Extracting monthly kWh usage</div><div class="al-val" id="v1"></div></div>
+          <div class="al-item"><div class="al-dot" id="d2"></div><div class="al-text">Pulling property records from address</div><div class="al-val" id="v2"></div></div>
+          <div class="al-item"><div class="al-dot" id="d3"></div><div class="al-text">Estimating usable roof solar area</div><div class="al-val" id="v3"></div></div>
+          <div class="al-item"><div class="al-dot" id="d4"></div><div class="al-text">Sizing solar system (kW)</div><div class="al-val" id="v4"></div></div>
+          <div class="al-item"><div class="al-dot" id="d5"></div><div class="al-text">Sizing battery storage (kWh)</div><div class="al-val" id="v5"></div></div>
+          <div class="al-item"><div class="al-dot" id="d6"></div><div class="al-text">Calculating financed monthly price</div><div class="al-val" id="v6"></div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" style="background:var(--bg);border-style:dashed">
+          <div class="card-title">Data sources used</div>
+          <div class="al-list" style="gap:5px">
+            <div class="al-item" style="padding:7px 11px"><div class="al-dot done"><i class="ti ti-check" style="font-size:9px"></i></div><div class="al-text" style="font-size:12px">AI utility bill parser (PDF text extraction)</div></div>
+            <div class="al-item" style="padding:7px 11px"><div class="al-dot done"><i class="ti ti-check" style="font-size:9px"></i></div><div class="al-text" style="font-size:12px">Property records API (parcel data)</div></div>
+            <div class="al-item" style="padding:7px 11px"><div class="al-dot done"><i class="ti ti-check" style="font-size:9px"></i></div><div class="al-text" style="font-size:12px">Satellite roof area estimate</div></div>
+            <div class="al-item" style="padding:7px 11px"><div class="al-dot done"><i class="ti ti-check" style="font-size:9px"></i></div><div class="al-text" style="font-size:12px">Solar irradiance data (Phoenix, AZ)</div></div>
+            <div class="al-item" style="padding:7px 11px"><div class="al-dot done"><i class="ti ti-check" style="font-size:9px"></i></div><div class="al-text" style="font-size:12px">Admin pricing config (Growatt BOM rates)</div></div>
+          </div>
+        </div>
+        <div class="alert info"><i class="ti ti-info-circle"></i><span>Results are reviewed by an admin before the quote is sent. You can request adjustments after seeing your quote.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(3)"><i class="ti ti-arrow-left"></i> Back</button>
+    <span class="nav-hint">Analyzing… auto-advances when complete</span>
+  </div>
+</div>
+
+<!-- S5 QUOTE -->
+<div class="slide" id="s5">
+  <div class="slide-inner">
+    <div class="two-col-60">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Step 3 of 8</div>
+          <h2 class="slide-title">Your quote is ready</h2>
+        </div>
+        <div class="quote-hero">
+          <div>
+            <div style="font-size:11px;color:var(--sund);margin-bottom:5px">Fixed monthly payment</div>
+            <div class="qh-price">$187</div>
+            <div class="qh-label">begins after install · no rate increases</div>
+          </div>
+          <div style="text-align:right">
+            <span class="tag tag-sun" style="margin-bottom:7px;display:inline-flex"><i class="ti ti-sun"></i> 89% coverage</span>
+            <div style="font-size:10px;color:var(--sund)">Estimated annual<br>energy coverage</div>
+          </div>
+        </div>
+        <div class="quote-stats">
+          <div class="qs-item"><span class="qs-val">9.6 kW</span><div class="qs-label">Solar system</div></div>
+          <div class="qs-item"><span class="qs-val">15 kWh</span><div class="qs-label">Battery storage</div></div>
+          <div class="qs-item"><span class="qs-val">$900</span><div class="qs-label">Down payment</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Equipment (Growatt)</div>
+          <div style="font-size:11px;color:var(--ink2);line-height:1.9">
+            <div>16× 600W solar panels · Growatt MIN 9600TL-X inverter</div>
+            <div>Growatt ARK 15.1H-A1 battery · Monitoring module</div>
+            <div>Racking, disconnects, breakers, wiring, combiner boxes</div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-title">Price breakdown</div>
+          <table class="breakdown-table">
+            <tr><td>Equipment (Growatt BOM)</td><td>$22,400</td></tr>
+            <tr><td>Installation labor</td><td>$4,200</td></tr>
+            <tr><td>Permits &amp; engineering</td><td>$1,100</td></tr>
+            <tr><td style="padding-top:7px">System cost</td><td>$27,700</td></tr>
+            <tr><td>Less: $900 deposit</td><td>−$900</td></tr>
+            <tr><td>Financed (20yr @ 5.9%)</td><td>$26,800</td></tr>
+            <tr class="tot"><td>Monthly financing</td><td>$162/mo</td></tr>
+            <tr><td>Service fee</td><td>$25/mo</td></tr>
+            <tr class="tot"><td>Your monthly total</td><td>$187/mo</td></tr>
+          </table>
+        </div>
+        <div class="alert info"><i class="ti ti-info-circle"></i><span>PLACE owns all hardware. $187/month begins <strong>only</strong> after installation is complete and admin-verified.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(4)"><i class="ti ti-arrow-left"></i> Back</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn-nav" onclick="go(6)">Request adjustment</button>
+      <button class="btn-nav primary" onclick="go(6)">Approve This Quote <i class="ti ti-check"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- S6 PAYMENT -->
+<div class="slide" id="s6">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Step 4 of 8</div>
+          <h2 class="slide-title">Secure your install</h2>
+          <p class="slide-sub">Pay the $900 deposit and set up recurring payment to get on the schedule.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">Down payment — $900</div>
+          <div class="card-input"><i class="ti ti-credit-card"></i><input type="text" value="4242  4242  4242  4242"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+            <div class="card-input"><input type="text" value="09 / 28" placeholder="MM / YY"></div>
+            <div class="card-input"><input type="text" value="•••" placeholder="CVV"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Monthly payment setup — $187/mo</div>
+          <div class="alert info" style="margin-bottom:9px"><i class="ti ti-info-circle"></i><span>Card will <strong>not be charged</strong> until install is verified.</span></div>
+          <div class="card-input"><i class="ti ti-building-bank"></i><input type="text" value="Bank of America ••••4419" readonly></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-title">Service agreement</div>
+          <div style="font-size:12px;color:var(--ink2);line-height:1.65;max-height:120px;overflow-y:auto;border:1px solid var(--border);padding:11px;border-radius:7px;margin-bottom:11px">
+            PLACE Energy, LLC ("Company") grants Customer a license to use the solar energy system installed at the Customer's home. Company retains full title and ownership of all installed equipment. Customer agrees to pay the fixed monthly service fee beginning after installation completion. Initial term: 20 years. Customer buyout option available at year 7 at then-current fair market value. All maintenance, monitoring, and repairs are the responsibility of Company at no additional cost to Customer…
+          </div>
+          <div class="consent-row"><input type="checkbox" checked><span>I have read and agree to the PLACE Energy Service Agreement and understand PLACE retains ownership of all installed equipment.</span></div>
+        </div>
+        <div class="card" style="background:var(--bg);border-style:dashed">
+          <div class="card-title">Summary</div>
+          <div style="font-size:12px;color:var(--ink2);line-height:1.9">
+            <div>✓ &nbsp;$900 charged today via Stripe</div>
+            <div>✓ &nbsp;$187/mo recurring — starts after verified install</div>
+            <div>✓ &nbsp;20-year agreement with PLACE Energy</div>
+            <div>✓ &nbsp;PLACE owns and maintains all hardware</div>
+            <div>✓ &nbsp;Buyout option at year 7</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(5)"><i class="ti ti-arrow-left"></i> Back</button>
+    <button class="btn-nav primary" onclick="go(7)">Pay $900 &amp; Sign Agreement <i class="ti ti-lock"></i></button>
+  </div>
+</div>
+
+<!-- S7 PROJECT DASHBOARD -->
+<div class="slide" id="s7">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Step 5 of 8</div>
+          <h2 class="slide-title">Your project is live</h2>
+          <p class="slide-sub">We'll text and email you at every milestone. You'll never be left wondering.</p>
+        </div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px">
+          <div><div style="font-size:10px;color:var(--ink3)">Project ID</div><div style="font-weight:600;font-size:13px">PLACE-2025-04817</div></div>
+          <span class="tag tag-sun">Permit in progress</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Project status</div>
+          <div class="ssteps">
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">Quote approved</div><div class="ss-sub">Deposit paid · Agreement signed</div><div class="ss-date">May 3, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">BOM generated</div><div class="ss-sub">16 panels · Growatt 9.6kW · 15kWh battery</div><div class="ss-date">May 4, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle active"><i class="ti ti-file-text"></i></div><div class="ss-line"></div></div><div class="ss-content"><div class="ss-title">Permit submitted</div><div class="ss-sub">Maricopa County — awaiting approval</div><div class="ss-date">Submitted May 7</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle pend"><i class="ti ti-calendar"></i></div><div class="ss-line"></div></div><div class="ss-content"><div class="ss-title">Schedule installation</div><div class="ss-sub">Opens once permit is approved</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle pend"><i class="ti ti-tools"></i></div><div class="ss-line"></div></div><div class="ss-content"><div class="ss-title">Installation day</div><div class="ss-sub">Certified crew · ~6–8 hrs</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle pend"><i class="ti ti-bolt"></i></div></div><div class="ss-content"><div class="ss-title">Billing activated</div><div class="ss-sub">$187/mo begins after verified install</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-title">Project details</div>
+          <div style="font-size:12px;line-height:2;color:var(--ink2)">
+            <div style="display:flex;justify-content:space-between"><span>Solar size</span><strong style="color:var(--ink)">9.6 kW</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Battery</span><strong style="color:var(--ink)">15 kWh Growatt</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Panels</span><strong style="color:var(--ink)">16 × 600W</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Inverter</span><strong style="color:var(--ink)">Growatt MIN 9600TL-X</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Monthly</span><strong style="color:var(--ink)">$187/mo</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Deposit paid</span><strong style="color:var(--leaf)">$900 ✓</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Contract signed</span><strong style="color:var(--leaf)">DocuSign ✓</strong></div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--bg);border-style:dashed">
+          <div class="card-title">Notifications sent</div>
+          <div style="font-size:12px;line-height:2;color:var(--ink2)">
+            <div><span class="tag tag-leaf" style="font-size:9px;margin-right:6px">SMS + Email</span>Account created</div>
+            <div><span class="tag tag-leaf" style="font-size:9px;margin-right:6px">SMS + Email</span>Quote ready</div>
+            <div><span class="tag tag-leaf" style="font-size:9px;margin-right:6px">SMS + Email</span>Quote approved</div>
+            <div><span class="tag tag-leaf" style="font-size:9px;margin-right:6px">Email</span>Permit submitted</div>
+          </div>
+        </div>
+        <button class="btn-nav primary" onclick="go(8)" style="width:100%">Permit approved → Schedule install <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(6)"><i class="ti ti-arrow-left"></i> Back</button>
+    <span class="nav-hint">Status: <strong>permit_submitted</strong></span>
+  </div>
+</div>
+
+<!-- S8 SCHEDULING -->
+<div class="slide" id="s8">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Step 6 of 8</div>
+          <h2 class="slide-title">Schedule your install</h2>
+          <p class="slide-sub">Permit approved. Pick a day — our crew arrives 7am and wraps by 5pm.</p>
+        </div>
+        <div class="alert success" style="margin-bottom:0"><i class="ti ti-circle-check"></i><span>Permit approved by Maricopa County — May 14, 2025</span></div>
+        <div class="card">
+          <div class="card-title">Available install dates</div>
+          <div class="date-grid" id="datePicker">
+            <div class="date-opt selected" onclick="pickDate(this,'Mon, May 19, 2025')"><div style="font-size:10px;opacity:.7">Mon</div><div style="font-size:14px;font-weight:600">May 19</div></div>
+            <div class="date-opt" onclick="pickDate(this,'Tue, May 20, 2025')"><div style="font-size:10px;opacity:.7">Tue</div><div style="font-size:14px;font-weight:600">May 20</div></div>
+            <div class="date-opt" onclick="pickDate(this,'Thu, May 22, 2025')"><div style="font-size:10px;opacity:.7">Thu</div><div style="font-size:14px;font-weight:600">May 22</div></div>
+            <div class="date-opt" onclick="pickDate(this,'Fri, May 23, 2025')"><div style="font-size:10px;opacity:.7">Fri</div><div style="font-size:14px;font-weight:600">May 23</div></div>
+            <div class="date-opt" onclick="pickDate(this,'Mon, May 26, 2025')"><div style="font-size:10px;opacity:.7">Mon</div><div style="font-size:14px;font-weight:600">May 26</div></div>
+            <div class="date-opt" onclick="pickDate(this,'Tue, May 27, 2025')"><div style="font-size:10px;opacity:.7">Tue</div><div style="font-size:14px;font-weight:600">May 27</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-title">Confirmed details</div>
+          <div style="font-size:12px;line-height:2.1;color:var(--ink2)">
+            <div style="display:flex;justify-content:space-between"><span>Selected date</span><strong style="color:var(--ink)" id="selectedDate">Mon, May 19, 2025</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Crew assigned</span><strong style="color:var(--ink)">Team Delta</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Installer</span><strong style="color:var(--ink)">Installer #3 (Phoenix)</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Est. duration</span><strong style="color:var(--ink)">6–8 hours</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Address</span><strong style="color:var(--ink)">4821 W Cactus Rd</strong></div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--bg);border-style:dashed">
+          <div class="card-title">Prepare for install day</div>
+          <div style="font-size:12px;color:var(--ink2);line-height:1.9">
+            <div>✓ &nbsp;Someone 18+ must be home all day</div>
+            <div>✓ &nbsp;Clear roof access via attic if needed</div>
+            <div>✓ &nbsp;Access to your main electrical panel</div>
+            <div>✓ &nbsp;Any HOA approvals should be ready</div>
+          </div>
+        </div>
+        <div class="alert info"><i class="ti ti-bell"></i><span>You'll receive an SMS reminder 24 hours before and the morning of install with crew contact info.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(7)"><i class="ti ti-arrow-left"></i> Back</button>
+    <button class="btn-nav primary" onclick="go(9)">Confirm Install Date <i class="ti ti-calendar-check"></i></button>
+  </div>
+</div>
+
+<!-- S9 INSTALLER -->
+<div class="slide" id="s9">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Installer view — May 19, 2025</div>
+          <h2 class="slide-title">Job #4817</h2>
+        </div>
+        <div style="background:var(--leafl);border-radius:var(--r);padding:14px 18px">
+          <span class="tag tag-leaf" style="margin-bottom:7px;display:inline-flex">In progress</span>
+          <div style="font-size:13px;font-weight:500">4821 W Cactus Rd, Phoenix AZ 85031</div>
+          <div style="font-size:12px;color:var(--leafd);margin-top:3px">Jordan Mitchell · (602) 555-0183</div>
+          <div style="font-size:11px;color:var(--leafd);margin-top:2px">9.6 kW · 15 kWh · 16 panels · Growatt</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Install checklist</div>
+          <div id="checklist">
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check checked"><i class="ti ti-check" style="font-size:10px"></i></div><span>Inventory confirmed &amp; loaded on truck</span></div>
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check checked"><i class="ti ti-check" style="font-size:10px"></i></div><span>Arrived on site — customer present</span></div>
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check checked"><i class="ti ti-check" style="font-size:10px"></i></div><span>Roof racking installed</span></div>
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check checked"><i class="ti ti-check" style="font-size:10px"></i></div><span>16× panels mounted &amp; wired</span></div>
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check checked"><i class="ti ti-check" style="font-size:10px"></i></div><span>Growatt inverter installed</span></div>
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check checked"><i class="ti ti-check" style="font-size:10px"></i></div><span>Battery modules connected &amp; tested</span></div>
+            <div class="cl-item" onclick="ck(this)"><div class="cl-check"></div><span>Final inspection photos uploaded</span></div>
+            <div class="cl-item" onclick="ck(this)" style="border:none"><div class="cl-check"></div><span>Customer walkthrough complete</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-title">BOM — Job #4817</div>
+          <div style="font-size:12px;line-height:2;color:var(--ink2)">
+            <div style="display:flex;justify-content:space-between"><span>Solar panels (600W)</span><strong style="color:var(--ink)">16×</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Growatt MIN 9600TL-X</span><strong style="color:var(--ink)">1×</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>ARK 15.1H-A1 battery</span><strong style="color:var(--ink)">1×</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Battery management system</span><strong style="color:var(--ink)">1×</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Racking system</span><strong style="color:var(--ink)">1 lot</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>AC/DC disconnects</span><strong style="color:var(--ink)">2×</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Monitoring module</span><strong style="color:var(--ink)">1×</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Photo uploads</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+            <div style="background:var(--leafl);border-radius:7px;padding:10px;text-align:center;font-size:11px;color:var(--leafd)"><i class="ti ti-camera" style="display:block;font-size:18px;margin-bottom:3px"></i>Panel install ✓</div>
+            <div style="background:var(--leafl);border-radius:7px;padding:10px;text-align:center;font-size:11px;color:var(--leafd)"><i class="ti ti-camera" style="display:block;font-size:18px;margin-bottom:3px"></i>Inverter ✓</div>
+            <div style="background:var(--bg);border:1px dashed var(--border2);border-radius:7px;padding:10px;text-align:center;font-size:11px;color:var(--ink3)"><i class="ti ti-camera" style="display:block;font-size:18px;margin-bottom:3px"></i>Final meter</div>
+            <div style="background:var(--bg);border:1px dashed var(--border2);border-radius:7px;padding:10px;text-align:center;font-size:11px;color:var(--ink3)"><i class="ti ti-camera" style="display:block;font-size:18px;margin-bottom:3px"></i>Walkthrough</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(8)"><i class="ti ti-arrow-left"></i> Back</button>
+    <button class="btn-nav green" onclick="go(10)">Mark Installation Complete <i class="ti ti-circle-check"></i></button>
+  </div>
+</div>
+
+<!-- S10 BILLING LIVE -->
+<div class="slide" id="s10">
+  <div class="slide-inner">
+    <div class="two-col">
+      <div class="col">
+        <div>
+          <div class="eyebrow">Billing activated</div>
+          <h2 class="slide-title">System is live ☀️</h2>
+          <p class="slide-sub">Installation complete and admin-verified. Monthly billing is now active for Jordan Mitchell.</p>
+        </div>
+        <div class="live-hero">
+          <div>
+            <div style="font-size:11px;color:rgba(255,255,255,.55);margin-bottom:5px">Monthly recurring charge</div>
+            <div class="live-val">$187/mo</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:4px">First charge: June 1, 2025</div>
+          </div>
+          <div style="text-align:right">
+            <span class="tag tag-leaf" style="margin-bottom:7px;display:inline-flex"><i class="ti ti-circle-check"></i> billing_active</span>
+            <div style="font-size:10px;color:rgba(255,255,255,.4)">Status updated<br>May 19, 2025</div>
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="met-item"><span class="met-val" style="color:var(--leaf)">9.6 kW</span><div class="met-label">Solar online</div></div>
+          <div class="met-item"><span class="met-val" style="color:var(--leaf)">15 kWh</span><div class="met-label">Battery charged</div></div>
+          <div class="met-item"><span class="met-val" style="color:var(--sky)">89%</span><div class="met-label">Energy coverage</div></div>
+          <div class="met-item"><span class="met-val">20 yr</span><div class="met-label">Service term</div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-title">Full project timeline</div>
+          <div class="ssteps">
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">Account created</div><div class="ss-date">May 1, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">Quote approved · $900 paid · Contract signed</div><div class="ss-date">May 3, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">BOM generated · Inventory reserved</div><div class="ss-date">May 4, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">Permit submitted → Permit approved</div><div class="ss-date">May 7–14, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">Install scheduled · Crew assigned</div><div class="ss-date">May 15, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done"><i class="ti ti-check"></i></div><div class="ss-line done"></div></div><div class="ss-content"><div class="ss-title">Installation complete · Admin verified</div><div class="ss-date">May 19, 2025</div></div></div>
+            <div class="ss"><div class="ss-left"><div class="ss-circle done" style="background:var(--sun)"><i class="ti ti-bolt"></i></div></div><div class="ss-content"><div class="ss-title">Billing activated — system live</div><div class="ss-date">May 19, 2025</div></div></div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--leafl);border-color:rgba(30,117,71,.2)">
+          <div class="card-title" style="color:var(--leafd)">Ongoing</div>
+          <div style="font-size:12px;color:var(--leafd);line-height:1.9">
+            <div>✓ &nbsp;$187 charged monthly via Stripe subscription</div>
+            <div>✓ &nbsp;PLACE monitors &amp; maintains the system remotely</div>
+            <div>✓ &nbsp;Issues dispatch a crew at no cost to customer</div>
+            <div>✓ &nbsp;All assets tracked in PLACE asset management</div>
+            <div>✓ &nbsp;Buyout option opens at year 7</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="go(9)"><i class="ti ti-arrow-left"></i> Back</button>
+    <button class="btn-nav" onclick="go(1)"><i class="ti ti-refresh"></i> Restart prototype</button>
+  </div>
+</div>
+
+</div><!-- .content -->
+</div><!-- .app -->
+
+<script>
+const TOTAL = 10;
+let cur = 1;
+
+function go(n) {
+  document.getElementById('s'+cur).classList.remove('active');
+  const prevNav = document.getElementById('nav'+cur);
+  if (prevNav) { prevNav.classList.remove('active'); if (cur < n) prevNav.classList.add('done'); }
+  cur = n;
+  document.getElementById('s'+cur).classList.add('active');
+  const navEl = document.getElementById('nav'+cur);
+  if (navEl) { navEl.classList.add('active'); navEl.classList.remove('done'); navEl.scrollIntoView({block:'nearest'}); }
+  renderPill();
+}
+
+function renderPill() {
+  const p = document.getElementById('progressPill');
+  const step = Math.min(cur, 9);
+  p.innerHTML = '';
+  for (let i=1;i<=9;i++) {
+    const d = document.createElement('div');
+    d.className = 'pp-dot'+(i<step?' done':i===step?' active':'');
+    p.appendChild(d);
+  }
+  document.getElementById('slideCounter').textContent = cur+' / '+TOTAL;
+}
+
+const aSteps = [
+  {delay:350, val:'APS — rate E-12'},
+  {delay:950, val:'11,240 kWh/yr'},
+  {delay:1600, val:'2,180 sq ft · 2003'},
+  {delay:2300, val:'~960 sq ft usable'},
+  {delay:3000, val:'9.6 kW'},
+  {delay:3700, val:'15 kWh Growatt'},
+  {delay:4300, val:'$187/month'},
+];
+
+function runAnalysis() {
+  go(4);
+  aSteps.forEach(({delay,val},i) => {
+    setTimeout(()=>{
+      if (i>0) { const p=document.getElementById('d'+(i-1)); p.className='al-dot done'; p.innerHTML='<i class="ti ti-check" style="font-size:9px"></i>'; }
+      document.getElementById('d'+i).className='al-dot spin';
+    }, delay);
+    setTimeout(()=>{
+      const d=document.getElementById('d'+i);
+      d.className='al-dot done'; d.innerHTML='<i class="ti ti-check" style="font-size:9px"></i>';
+      document.getElementById('v'+i).textContent=val;
+      if(i===6) setTimeout(()=>go(5), 600);
+    }, delay+620);
+  });
+}
+
+function pickDate(el, label) {
+  document.querySelectorAll('.date-opt').forEach(d=>d.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('selectedDate').textContent=label;
+}
+
+function ck(item) {
+  const c=item.querySelector('.cl-check');
+  const on=c.classList.toggle('checked');
+  c.innerHTML=on?'<i class="ti ti-check" style="font-size:10px"></i>':'';
+}
+
+renderPill();
+</script>
+</body>
+</html>
